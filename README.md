@@ -103,7 +103,7 @@ Dictionary/
 Score_{ij}=PosCount_{ij}-NegCount_{ij}
 ```
 
-其中，$PosCount$ 和 $NegCount$ 分别表示积极词汇和消极词汇的数量。
+其中， $PosCount$ 和 $NegCount$ 分别表示积极词汇和消极词汇的数量, $i$ 表示公司， $j$ 表示该公司某年度的一条管理层回复，。
 
 随后采用以下规则确定回复类别：
 
