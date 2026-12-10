@@ -187,7 +187,7 @@ DeepSeek 采用基于提示词的零样本分类（Prompt-based Zero-shot Classi
 其中：
 
 * `label`：回复层面的最终分类结果；
-* `positive\_probability`：模型判断回复属于正向类别的预测概率。
+* `positive_probability`：模型判断回复属于正向类别的预测概率。
 
 DeepSeek 的分类标签用于后续净语调构建，正向预测概率用于分类性能评价。
 
@@ -409,12 +409,12 @@ Chinese-Earnings-Call-Sentiment/
 
 |文件|主要功能|
 |-|-|
-|`StructBert\_finetuning.py`|StructBERT 模型微调程序|
-|`StructBert\_baseline\_evaluate.py`|StructBERT 基准模型评价程序|
-|`StructBert\_finetuned\_evaluate.py`|StructBERT(fine-tuned) 模型评价程序|
-|`StructBert\_finetuned\_prediction.py`|StructBERT和StructBERT(fine-tuned) 全量文本预测程序|
-|`cv\_split\_records.csv`|五折交叉验证样本划分记录|
-|`experiment\_meta.json`|StructBERT 实验元数据|
+|`StructBert_finetuning.py`|StructBERT 模型微调程序|
+|`StructBert_baseline_evaluate.py`|StructBERT 基准模型评价程序|
+|`StructBert_finetuned_evaluate.py`|StructBERT(fine-tuned) 模型评价程序|
+|`StructBert_finetuned_prediction.py`|StructBERT和StructBERT(fine-tuned) 全量文本预测程序|
+|`cv_split_records.csv`|五折交叉验证样本划分记录|
+|`experiment_meta.json`|StructBERT 实验元数据|
 
 ### 6.5 根目录文件
 
@@ -478,9 +478,9 @@ pip install -r requirements.txt
 
 使用根目录下的 `GetTone.py`，将回复层面的正负分类结果按照公司和年度进行聚合，计算净语调指标。
 
-**Step 5：后续实证分析**
+**Step 5：市场反应检验**
 
-将构建得到的公司—年度净语调指标与其他公司层面数据进行匹配，用于后续实证研究。
+基于不同模型构建得到的公司—年度净语调指标与CAR值进行匹配，用于市场反应检验以及后续实证研究。
 
 \---
 
