@@ -1,36 +1,22 @@
-"""
-==========================================================
-StructBERT Baseline
-5-Fold Cross Validation
-
-Model:
-iic/nlp_structbert_sentiment-classification_chinese-base
-
-Evaluation Metrics
-
-1. Accuracy
-2. Balanced Accuracy
-3. Macro Precision
-4. Macro Recall
-5. Macro F1
-6. ROC-AUC
-
-Outputs
-
-1. Fold Prediction
-2. ROC Curve
-3. Confusion Matrix
-4. Mean ROC
-5. Summary Excel
-==========================================================
-"""
+# ==========================================================
+# Import Libraries
+# ==========================================================
 
 import os
+import warnings
 
 import numpy as np
 import pandas as pd
-
 import matplotlib.pyplot as plt
+import json
+from datetime import datetime
+
+from modelscope.trainers import build_trainer
+from modelscope.msdatasets import MsDataset
+from modelscope.metainfo import Metrics
+from modelscope.hub.api import HubApi
+from modelscope.pipelines import pipeline
+from modelscope.utils.constant import Tasks
 
 from sklearn.model_selection import StratifiedKFold
 
@@ -46,34 +32,39 @@ from sklearn.metrics import (
 
     roc_curve,
 
-    confusion_matrix,
-
     auc,
+
+    confusion_matrix,
 
     ConfusionMatrixDisplay
 
 )
 
-from modelscope.pipelines import pipeline
-from modelscope.utils.constant import Tasks
+warnings.filterwarnings("ignore")
 
 # ==========================================================
-# 基础参数
+# Basic Parameters
 # ==========================================================
 
-model_id = "iic/nlp_structbert_sentiment-classification_chinese-base"
+MODEL_ID = "iic/nlp_structbert_sentiment-classification_chinese-base"
 
-data_path = "data.csv"
+DATA_PATH = "data.csv"
 
-text_column = "sentence"
+TEXT_COLUMN = "sentence"
 
-label_colunm = "label"
+LABEL_COLUMN = "label"
 
-n_splits = 5
+MAX_EPOCHS = 8
 
-random_seed = 42
+N_SPLITS = 5
 
-OUTPUT_DIR = "./output_structbert"
+RANDOM_SEED = 42
+
+OUTPUT_DIR = "StructBERT_finetuned_Results"
+
+# ==========================================================
+# Create Output Folder
+# ==========================================================
 
 os.makedirs(
 
@@ -83,300 +74,359 @@ os.makedirs(
 
 )
 
-
 # ==========================================================
-# 绘制ROC
-# ==========================================================
-
-def plot_roc_curve(
-
-        y_true,
-
-        y_prob,
-
-        save_path,
-
-        title
-
-):
-    fpr, tpr, _ = roc_curve(
-
-        y_true,
-
-        y_prob
-
-    )
-
-    auc_value = auc(
-
-        fpr,
-
-        tpr
-
-    )
-
-    plt.figure(figsize=(6, 6))
-
-    plt.plot(
-
-        fpr,
-
-        tpr,
-
-        linewidth=2,
-
-        label=f"ROC(AUC = {roc_auc:.4f})"
-
-    )
-
-    plt.plot(
-
-        [0, 1],
-
-        [0, 1],
-
-        linestyle="--",
-
-        linewidth=1.2,
-
-        color="gray"
-
-    )
-
-    plt.xlabel("False Positive Rate")
-
-    plt.ylabel("True Positive Rate")
-
-    plt.title(title)
-
-    plt.legend(loc="lower right")
-
-    plt.grid(alpha=0.3)
-
-    plt.tight_layout()
-
-    plt.savefig(
-
-        save_path,
-
-        dpi=300,
-
-        bbox_inches="tight"
-
-    )
-
-    plt.close()
-
-    print(f"ROC Saved -> {save_path}")
-
-    return fpr, tpr, auc_value
-
-
-# ==========================================================
-# 绘制Confusion Matrix
+# Login ModelScope
 # ==========================================================
 
-def plot_confusion_matrix(
+api = HubApi()
 
-        y_true,
-
-        y_pred,
-
-        save_path,
-
-        labels=("Negative", "Positive")
-
-):
-    cm = confusion_matrix(
-
-        y_true,
-
-        y_pred
-
-    )
-
-    fig, ax = plt.subplots(
-
-        figsize=(6, 5)
-
-    )
-
-    image = ax.imshow(
-
-        cm,
-
-        interpolation="nearest",
-
-        cmap=plt.cm.Blues
-
-    )
-
-    plt.colorbar(image)
-
-    ax.set_xticks(np.arange(len(labels)))
-
-    ax.set_yticks(np.arange(len(labels)))
-
-    ax.set_xticklabels(labels)
-
-    ax.set_yticklabels(labels)
-
-    ax.set_xlabel("Predicted Label")
-
-    ax.set_ylabel("True Label")
-
-    ax.set_title("Confusion Matrix")
-
-    threshold = np.max(cm) / 2
-
-    for i in range(cm.shape[0]):
-
-        for j in range(cm.shape[1]):
-            ax.text(
-
-                j,
-
-                i,
-
-                format(cm[i, j], "d"),
-
-                ha="center",
-
-                va="center",
-
-                color="white"
-
-                if cm[i, j] > threshold
-
-                else "black"
-
-            )
-
-    plt.tight_layout()
-
-    plt.savefig(
-
-        save_path,
-
-        dpi=300,
-
-        bbox_inches="tight"
-
-    )
-
-    plt.close()
-
-    print(f"Confusion Matrix Saved -> {save_path}")
-
+api.login("your_modelscope_loginApi")
 
 # ==========================================================
-# 加载StructBERT模型（仅加载一次）
-# ==========================================================
-
-print("\nLoading StructBERT...")
-
-semantic_cls = pipeline(
-    Tasks.text_classification,
-    model=model_id
-)
-
-print("Model Loaded.")
-# ==========================================================
-# 读取数据
+# Load Dataset
 # ==========================================================
 
 print("\nLoading Dataset...")
 
-df = pd.read_csv(data_path)
+df = pd.read_csv(DATA_PATH)
 
-df = df[["sentence", "label"]].dropna()
+# 生成匿名 response_id，若原数据已有该列则直接沿用
+if "response_id" not in df.columns:
+    df["response_id"] = [f"R{i + 1:06d}" for i in range(len(df))]
+else:
+    df["response_id"] = df["response_id"].astype(str)
 
-df["label"] = df["label"].astype(int)
+# 保留文本、标签和匿名ID
+df = df[[TEXT_COLUMN, LABEL_COLUMN, "response_id"]].dropna().reset_index(drop=True)
+
+df[LABEL_COLUMN] = df[LABEL_COLUMN].astype(int)
+
+# 检查ID是否唯一
+if df["response_id"].duplicated().any():
+    raise ValueError("response_id 必须唯一，请检查数据。")
 
 print(f"Total Samples : {len(df)}")
 
 print("\nClass Distribution")
 
-print(df["label"].value_counts())
+print(df[LABEL_COLUMN].value_counts())
 
 # ==========================================================
-# 五折交叉验证
+# Stratified Five-Fold
 # ==========================================================
 
 skf = StratifiedKFold(
-    n_splits=n_splits,
+
+    n_splits=N_SPLITS,
+
     shuffle=True,
-    random_state=42
+
+    random_state=RANDOM_SEED
+
 )
 
 # ==========================================================
-# 保存各折评价指标
+# Containers for Metrics
 # ==========================================================
 
 all_acc = []
+
 all_bal_acc = []
+
 all_prec = []
+
 all_rec = []
+
 all_f1 = []
+
 all_auc = []
 
-# ==========================================================
-# 保存ROC信息
-# ==========================================================
-
-roc_infos = []
 
 # ==========================================================
-# 保存所有预测结果（用于最终混淆矩阵）
+# Containers for Whole Dataset Prediction
 # ==========================================================
 
 all_y_true = []
+
 all_y_pred = []
 
+all_prob = []
+
+prediction_records = []
+
+# 保存五折划分记录
+split_records = []
+
+roc_infos = []
+
+print("\nInitialization Finished.")
+
+print("=" * 70)
+
+print("Start Five-Fold Cross Validation")
+
+print("=" * 70)
+
 # ==========================================================
-# 创建输出目录
+# Start Five-Fold Cross Validation
 # ==========================================================
 
-OUTPUT_DIR = "StructBERT_Results"
+for fold, (train_idx, val_idx) in enumerate(
 
-os.makedirs(OUTPUT_DIR, exist_ok=True)
+        skf.split(df, df[LABEL_COLUMN])
 
-print(f"\nResults will be saved to: {OUTPUT_DIR}")
+):
 
-# ==========================================================
-# 开始五折
-# ==========================================================
+    print("\n" + "=" * 70)
 
-for fold, (_, val_idx) in enumerate(skf.split(df, df["label"])):
+    print(f"Fold {fold + 1}/{N_SPLITS}")
 
-    print("\n" + "=" * 65)
-    print(f"Fold {fold + 1}/{n_splits}")
-    print("=" * 65)
+    print("=" * 70)
 
-    val_df = df.iloc[val_idx].reset_index(drop=True)
+    # ======================================================
+    # Split Dataset
+    # ======================================================
 
-    texts = val_df["sentence"].tolist()
+    train_df = df.iloc[train_idx].reset_index(drop=True)
 
-    y_true = val_df["label"].tolist()
+    valid_df = df.iloc[val_idx].reset_index(drop=True)
+    # ======================================================
+    # 保存本折数据划分记录
+    # ======================================================
+
+    split_records.extend([
+        {
+            "response_id": rid,
+            "fold": fold + 1,
+            "dataset_role": "train",
+            "label": int(label)
+        }
+        for rid, label in zip(
+            train_df["response_id"],
+            train_df[LABEL_COLUMN]
+        )
+    ])
+
+    split_records.extend([
+        {
+            "response_id": rid,
+            "fold": fold + 1,
+            "dataset_role": "validation",
+            "label": int(label)
+        }
+        for rid, label in zip(
+            valid_df["response_id"],
+            valid_df[LABEL_COLUMN]
+        )
+    ])
+
+    print("\nTrain Distribution")
+
+    print(train_df[LABEL_COLUMN].value_counts())
+
+    print("\nValidation Distribution")
+
+    print(valid_df[LABEL_COLUMN].value_counts())
+
+    print("\nTrain Distribution")
+
+    print(train_df[LABEL_COLUMN].value_counts())
+
+    print("\nValidation Distribution")
+
+    print(valid_df[LABEL_COLUMN].value_counts())
+
+    # ======================================================
+    # Save CSV
+    # ======================================================
+
+    train_file = f"train_fold_{fold + 1}.csv"
+
+    valid_file = f"valid_fold_{fold + 1}.csv"
+
+    train_df.to_csv(
+
+        train_file,
+
+        index=False
+
+    )
+
+    valid_df.to_csv(
+
+        valid_file,
+
+        index=False
+
+    )
+
+    # ======================================================
+    # Load MsDataset
+    # ======================================================
+
+    train_dataset = MsDataset.load(
+
+        "csv",
+
+        data_files=train_file
+
+    )
+
+    valid_dataset = MsDataset.load(
+
+        "csv",
+
+        data_files=valid_file
+
+    )
+
+    WORK_DIR = f"workspace_fold_{fold + 1}"
+
+
+    # ======================================================
+    # Modify Config
+    # ======================================================
+
+    def cfg_modify_fn(cfg):
+
+        cfg.train.max_epochs = MAX_EPOCHS
+
+        cfg.train.hooks = [
+
+            {
+
+                "type": "TextLoggerHook",
+
+                "interval": 100
+
+            },
+
+            {
+
+                "type": "CheckpointHook",
+
+                "interval": 1
+
+            }
+
+        ]
+
+        cfg.evaluation.metrics = [
+
+            Metrics.seq_cls_metric
+
+        ]
+
+        cfg["dataset"] = {
+
+            "train": {
+
+                "labels": [
+
+                    "0",
+
+                    "1"
+
+                ],
+
+                "first_sequence": TEXT_COLUMN,
+
+                "label": LABEL_COLUMN,
+
+            }
+
+        }
+
+        cfg.train.lr_scheduler = {
+
+            "type": "CosineAnnealingLR",
+
+            "T_max": 4,
+
+            "options": {
+
+                "warmup": {
+
+                    "type": "LinearWarmup",
+
+                    "warmup_iters": 4
+
+                }
+
+            }
+
+        }
+
+        return cfg
+
+
+    # ======================================================
+    # Build Trainer
+    # ======================================================
+
+    kwargs = dict(
+
+        model=MODEL_ID,
+
+        train_dataset=train_dataset,
+
+        eval_dataset=valid_dataset,
+
+        work_dir=WORK_DIR,
+
+        cfg_modify_fn=cfg_modify_fn
+
+    )
+
+    trainer = build_trainer(
+
+        name="nlp-base-trainer",
+
+        default_args=kwargs
+
+    )
+
+    print("\nStart Training...")
+
+    trainer.train()
+
+    print("Training Finished.")
+
+    # ======================================================
+    # Load Fine-tuned Model
+    # ======================================================
+
+    semantic_cls = pipeline(
+
+        Tasks.text_classification,
+
+        model=f"{WORK_DIR}/output"
+
+    )
+
+    print("Fine-tuned model loaded.")
+
+    # ======================================================
+    # Validation Prediction
+    # ======================================================
+
+    texts = valid_df[TEXT_COLUMN].tolist()
+
+    y_true = valid_df[LABEL_COLUMN].tolist()
 
     y_pred = []
 
     y_prob = []
 
+    results = semantic_cls(texts)
+
     label_map = {
-        "正面": 1,
-        "负面": 0
+        "1": 1,
+        "0": 0
     }
 
-    print(f"Validation Samples : {len(texts)}")
-
     # ======================================================
-    # 批量预测
-    # ======================================================
-
-    results = semantic_cls(texts)
-    # ======================================================
-    # 批量预测
+    # Prediction
     # ======================================================
 
     for r in results:
@@ -406,12 +456,31 @@ for fold, (_, val_idx) in enumerate(skf.split(df, df["label"])):
 
         for label, score in zip(labels, scores):
 
-            if label == "正面":
+            if label == "1":
                 prob_positive = score
 
                 break
 
         y_prob.append(prob_positive)
+        # ======================================================
+        # 保存本折验证集样本外预测记录
+        # ======================================================
+
+        prediction_records.extend([
+            {
+                "response_id": rid,
+                "true_label": int(true_label),
+                "fold": fold + 1,
+                "predicted_label": int(pred_label),
+                "positive_probability": float(pos_prob)
+            }
+            for rid, true_label, pred_label, pos_prob in zip(
+                valid_df["response_id"].tolist(),
+                y_true,
+                y_pred,
+                y_prob
+            )
+        ])
 
     # ======================================================
     # Accuracy
@@ -529,7 +598,7 @@ for fold, (_, val_idx) in enumerate(skf.split(df, df["label"])):
     disp.plot(
         cmap="Blues",
         ax=ax,
-        colorbar=True
+        colorbar=False
     )
 
     plt.title(f"Fold {fold + 1} Confusion Matrix")
@@ -553,39 +622,6 @@ for fold, (_, val_idx) in enumerate(skf.split(df, df["label"])):
     all_y_true.extend(y_true)
 
     all_y_pred.extend(y_pred)
-    # ======================================================
-    # Save Fold Prediction
-    # ======================================================
-
-    fold_result = pd.DataFrame({
-
-        "True Label": y_true,
-
-        "Pred Label": y_pred,
-
-        "Positive Probability": y_prob
-
-    })
-
-    fold_result.to_excel(
-
-        os.path.join(
-
-            OUTPUT_DIR,
-
-            f"Fold_{fold + 1}_Prediction.xlsx"
-
-        ),
-
-        index=False
-
-    )
-
-    print(
-
-        f"Prediction file saved: Fold_{fold + 1}_Prediction.xlsx"
-
-    )
 
     # ======================================================
     # 保存评价指标
@@ -796,7 +832,7 @@ result.to_excel(
 
         OUTPUT_DIR,
 
-        "StructBERT_Baseline_Results.xlsx"
+        "StructBERT_finetuned_Results.xlsx"
 
     ),
 
@@ -807,3 +843,131 @@ result.to_excel(
 print("\nResults Excel Saved.")
 
 print("\nAll Finished.")
+
+# ==========================================================
+# 保存五折划分记录
+# ==========================================================
+
+split_records_df = pd.DataFrame(
+    split_records,
+    columns=["response_id", "fold", "dataset_role", "label"]
+)
+
+split_records_df.to_csv(
+    os.path.join(OUTPUT_DIR, "cv_split_records.csv"),
+    index=False,
+    encoding="utf-8-sig"
+)
+
+
+# ==========================================================
+# 保存样本外预测记录
+# ==========================================================
+
+oof_df = pd.DataFrame(
+    prediction_records,
+    columns=[
+        "response_id",
+        "true_label",
+        "fold",
+        "predicted_label",
+        "positive_probability"
+    ]
+)
+
+oof_df.to_csv(
+    os.path.join(OUTPUT_DIR, "oof_predictions.csv"),
+    index=False,
+    encoding="utf-8-sig"
+)
+
+
+# ==========================================================
+# 检查五折划分和OOF记录完整性
+# ==========================================================
+
+role_counts = split_records_df.groupby(
+    ["response_id", "dataset_role"]
+).size().unstack(fill_value=0)
+
+if not (role_counts["train"] == N_SPLITS - 1).all():
+    raise RuntimeError("训练折数检查失败。")
+
+if not (role_counts["validation"] == 1).all():
+    raise RuntimeError("验证折数检查失败。")
+
+if oof_df["response_id"].duplicated().any() or len(oof_df) != len(df):
+    raise RuntimeError("OOF预测记录检查失败。")
+
+
+# ==========================================================
+# 保存实验元数据
+# ==========================================================
+
+experiment_meta = {
+    "experiment_name": "StructBERT_finetuned_five_fold_CV",
+    "model_family": "StructBERT",
+    "model_checkpoint": MODEL_ID,
+
+    "data_file": DATA_PATH,
+    "text_column": TEXT_COLUMN,
+    "label_column": LABEL_COLUMN,
+    "response_id_column": "response_id",
+
+    "label_mapping": {
+        "0": "Negative",
+        "1": "Positive"
+    },
+
+    "n_samples": int(len(df)),
+
+    "class_distribution": {
+        str(k): int(v)
+        for k, v in df[LABEL_COLUMN].value_counts().sort_index().items()
+    },
+
+    "cross_validation": {
+        "method": "StratifiedKFold",
+        "n_splits": N_SPLITS,
+        "shuffle": True,
+        "random_seed": RANDOM_SEED,
+        "split_record_file": "cv_split_records.csv",
+        "oof_prediction_file": "oof_predictions.csv"
+    },
+
+    "training_parameters": {
+        "max_epochs": MAX_EPOCHS,
+        "scheduler": "CosineAnnealingLR",
+        "T_max": 4,
+        "warmup_type": "LinearWarmup",
+        "warmup_iters": 4
+    },
+
+    "model_initialization": (
+        "每一折均通过 ModelScope build_trainer 的 model 参数加载 MODEL_ID。"
+    ),
+
+    "prediction_rule": (
+        "预测类别取模型输出分数最大者；"
+        "positive_probability取标签1对应的score。"
+    ),
+
+    "created_at": datetime.now().astimezone().isoformat()
+}
+
+with open(
+    os.path.join(OUTPUT_DIR, "experiment_meta.json"),
+    "w",
+    encoding="utf-8"
+) as f:
+
+    json.dump(
+        experiment_meta,
+        f,
+        ensure_ascii=False,
+        indent=4
+    )
+
+print("\nCV split records saved.")
+print("OOF predictions saved.")
+print("experiment_meta.json saved.")
