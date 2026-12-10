@@ -1,4 +1,5 @@
 import os.path as osp
+
 import torch
 from modelscope.trainers import build_trainer
 from modelscope.msdatasets import MsDataset
