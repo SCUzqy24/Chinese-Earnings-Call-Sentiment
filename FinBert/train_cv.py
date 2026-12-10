@@ -1,12 +1,13 @@
 # ============================================================
 # train_cv.py
 # Five-Fold Cross Validation Framework
-# 以后只需要修改 MODEL_PATH 即可。
 # ============================================================
 
 import os
 import random
 import warnings
+import json
+from datetime import datetime
 
 import numpy as np
 import pandas as pd
@@ -182,14 +183,23 @@ print("\nLoading Dataset...")
 
 df = pd.read_csv(DATA_PATH)
 
-# 仅保留需要的两列
-df = df[[TEXT_COLUMN, LABEL_COLUMN]]
+# 保留 response_id
+if "response_id" not in df.columns:
+    raise ValueError("data.csv 中缺少 response_id 列！")
 
-# 删除缺失值
-df = df.dropna().reset_index(drop=True)
+df["response_id"] = df["response_id"].astype(str)
+
+# 仅删除文本或标签缺失的样本
+df = df.dropna(
+    subset=[TEXT_COLUMN, LABEL_COLUMN]
+).reset_index(drop=True)
 
 # 标签转为整数
 df[LABEL_COLUMN] = df[LABEL_COLUMN].astype(int)
+
+# 检查 response_id 是否唯一
+if df["response_id"].duplicated().any():
+    raise ValueError("response_id 存在重复，请检查 data.csv！")
 
 print(f"Total Samples : {len(df)}")
 
@@ -270,6 +280,12 @@ skf = StratifiedKFold(
 
 fold_results = []
 
+# 保存五折划分记录
+split_records = []
+
+# 保存样本外预测记录
+oof_prediction_records = []
+
 # ============================================================
 # 保存所有ROC信息
 # 用于最终绘制平均ROC
@@ -307,6 +323,35 @@ for fold, (train_idx, valid_idx) in enumerate(
     train_df = df.iloc[train_idx].reset_index(drop=True)
 
     valid_df = df.iloc[valid_idx].reset_index(drop=True)
+    # ========================================================
+    # 保存本折数据划分记录
+    # ========================================================
+
+    split_records.extend([
+        {
+            "response_id": rid,
+            "fold": fold,
+            "dataset_role": "train",
+            "label": int(label)
+        }
+        for rid, label in zip(
+            train_df["response_id"],
+            train_df[LABEL_COLUMN]
+        )
+    ])
+
+    split_records.extend([
+        {
+            "response_id": rid,
+            "fold": fold,
+            "dataset_role": "validation",
+            "label": int(label)
+        }
+        for rid, label in zip(
+            valid_df["response_id"],
+            valid_df[LABEL_COLUMN]
+        )
+    ])
 
     print("\nTrain Distribution")
 
@@ -316,24 +361,20 @@ for fold, (train_idx, valid_idx) in enumerate(
 
     print(valid_df[LABEL_COLUMN].value_counts())
 
+
     # ========================================================
     # HuggingFace Dataset
+    # 注意：response_id 不进入模型训练数据
     # ========================================================
 
     train_dataset = Dataset.from_pandas(
-
-        train_df,
-
+        train_df[[TEXT_COLUMN, LABEL_COLUMN]].copy(),
         preserve_index=False
-
     )
 
     valid_dataset = Dataset.from_pandas(
-
-        valid_df,
-
+        valid_df[[TEXT_COLUMN, LABEL_COLUMN]].copy(),
         preserve_index=False
-
     )
 
     # ========================================================
@@ -570,6 +611,28 @@ for fold, (train_idx, valid_idx) in enumerate(
     y_true = valid_df[LABEL_COLUMN].values
 
     print("Prediction Finished.")
+    # ========================================================
+    # 保存本折验证集样本外预测记录
+    # ========================================================
+
+    oof_prediction_records.extend([
+        {
+            "response_id": rid,
+            "true_label": int(true_label),
+            "fold": fold,
+            "predicted_label": int(pred_label),
+            "positive_probability": float(pos_prob)
+        }
+        for rid, true_label, pred_label, pos_prob in zip(
+            valid_df["response_id"].tolist(),
+            y_true,
+            y_pred,
+            probabilities[:, 1]
+        )
+    ])
+
+    print("Prediction Finished.")
+
 
     # ========================================================
     # 六项评价指标
@@ -965,3 +1028,143 @@ print("All Experiments Finished Successfully!")
 print("=" * 70)
 
 print(f"\nResults Saved In : {OUTPUT_DIR}")
+
+# ============================================================
+# 保存五折划分记录
+# ============================================================
+
+split_records_df = pd.DataFrame(
+    split_records,
+    columns=["response_id", "fold", "dataset_role", "label"]
+)
+
+split_records_df.to_csv(
+    os.path.join(OUTPUT_DIR, "cv_split_records.csv"),
+    index=False,
+    encoding="utf-8-sig"
+)
+
+
+# ============================================================
+# 保存样本外预测记录
+# ============================================================
+
+oof_df = pd.DataFrame(
+    oof_prediction_records,
+    columns=[
+        "response_id",
+        "true_label",
+        "fold",
+        "predicted_label",
+        "positive_probability"
+    ]
+)
+
+oof_df.to_csv(
+    os.path.join(OUTPUT_DIR, "oof_predictions.csv"),
+    index=False,
+    encoding="utf-8-sig"
+)
+
+
+# ============================================================
+# 完整性检查
+# ============================================================
+
+role_counts = split_records_df.groupby(
+    ["response_id", "dataset_role"]
+).size().unstack(fill_value=0)
+
+if not (role_counts["train"] == N_SPLITS - 1).all():
+    raise RuntimeError("训练折数检查失败。")
+
+if not (role_counts["validation"] == 1).all():
+    raise RuntimeError("验证折数检查失败。")
+
+if oof_df["response_id"].duplicated().any() or len(oof_df) != len(df):
+    raise RuntimeError("OOF预测记录检查失败。")
+
+
+# ============================================================
+# 保存实验元数据
+# ============================================================
+
+experiment_meta = {
+    "experiment_name": "FinBERT_finetuned_five_fold_CV",
+    "model_family": "FinBERT",
+    "model_checkpoint": "finbert-tone-chinese",
+    "data_file": DATA_PATH,
+    "text_column": TEXT_COLUMN,
+    "label_column": LABEL_COLUMN,
+    "response_id_column": "response_id",
+
+    "label_mapping": {
+        "0": "Negative",
+        "1": "Positive"
+    },
+
+    "n_samples": int(len(df)),
+
+    "class_distribution": {
+        str(k): int(v)
+        for k, v in df[LABEL_COLUMN].value_counts().sort_index().items()
+    },
+
+    "cross_validation": {
+        "method": "StratifiedKFold",
+        "n_splits": N_SPLITS,
+        "shuffle": True,
+        "random_seed": RANDOM_SEED,
+        "split_record_file": "cv_split_records.csv",
+        "oof_prediction_file": "oof_predictions.csv"
+    },
+
+    "training_parameters": {
+        "num_labels": NUM_LABELS,
+        "num_train_epochs": NUM_EPOCHS,
+        "batch_size": BATCH_SIZE,
+        "max_length": MAX_LENGTH,
+        "learning_rate": LEARNING_RATE,
+        "weight_decay": WEIGHT_DECAY,
+        "warmup_ratio": 0.1,
+        "lr_scheduler_type": "cosine",
+        "load_best_model_at_end": True,
+        "early_stopping_patience": 2,
+        "early_stopping_threshold": 0.0
+    },
+
+    "validation_usage": {
+        "used_for_gradient_updates": False,
+        "used_for_epoch_evaluation": True,
+        "used_for_early_stopping": True
+    },
+
+    "model_initialization": (
+        "每一折均通过 AutoModelForSequenceClassification.from_pretrained "
+        "重新加载同一个初始检查点，不继承上一折训练后的参数。"
+    ),
+
+    "prediction_rule": (
+        "predicted_label为softmax概率最大类别；"
+        "positive_probability为softmax[:, 1]。"
+    ),
+
+    "created_at": datetime.now().astimezone().isoformat()
+}
+
+with open(
+    os.path.join(OUTPUT_DIR, "experiment_meta.json"),
+    "w",
+    encoding="utf-8"
+) as f:
+
+    json.dump(
+        experiment_meta,
+        f,
+        ensure_ascii=False,
+        indent=4
+    )
+
+print("\nCV split records saved.")
+print("OOF predictions saved.")
+print("experiment_meta.json saved.")
