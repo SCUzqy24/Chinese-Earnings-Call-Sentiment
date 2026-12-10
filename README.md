@@ -66,9 +66,9 @@ label
 
 为支持交叉验证样本追踪及样本外预测结果核验，相关数据还可以包含：
 
-* `response\_id`：每条管理层回复的唯一标识符，用于关联样本划分记录和预测结果。
+* `response_id`：每条管理层回复的唯一标识符，用于关联样本划分记录和预测结果。
 
-`response\_id` 仅用于样本识别和结果追踪，不作为模型输入特征。
+`response_id` 仅用于样本识别和结果追踪，不作为模型输入特征。
 
 ### 2.3 数据隐私
 
@@ -94,8 +94,8 @@ Dictionary/
 
 其中：
 
-* `lm\_pos.txt`：LM 积极词典。
-* `lm\_neg.txt`：LM 消极词典。
+* `lm_pos.txt`：LM 积极词典。
+* `lm_neg.txt`：LM 消极词典。
 
 首先计算每条回复的词典情感得分：
 
@@ -118,8 +118,8 @@ Score_{ij}=PosCount_{ij}-NegCount_{ij}
 
 相关词典文件包括：
 
-* `du\_pos.txt`：中文金融积极词典。
-* `du\_neg.txt`：中文金融消极词典。
+* `du_pos.txt`：中文金融积极词典。
+* `du_neg.txt`：中文金融消极词典。
 
 情感得分及二分类规则与 LM Dictionary 保持一致，即积极词汇数量大于消极词汇数量时判定为正向，否则判定为负向。
 
@@ -259,9 +259,9 @@ FinBERT 和 StructBERT 目录中提供相应的交叉验证记录及实验元数
 
 其中：
 
-* `cv\_split\_records.csv`：记录每条匿名化样本在各折中的训练集或验证集身份。
-* `oof\_predictions.csv`：记录 FinBERT 五折交叉验证的样本外预测结果。
-* `experiment\_meta.json`：记录实验模型来源、标签映射、随机种子、交叉验证设置及相关实验信息。
+* `cv_split_records.csv`：记录每条匿名化样本在各折中的训练集或验证集身份。
+* `oof_predictions.csv`：记录 FinBERT 五折交叉验证的样本外预测结果。
+* `experiment_meta.json`：记录实验模型来源、标签映射、随机种子、交叉验证设置及相关实验信息。
 
 样本外预测记录包含匿名化样本 ID、真实标签、所属 Fold、预测标签及正向类别预测概率，可用于重新计算分类评价指标和混淆矩阵。
 
@@ -342,68 +342,68 @@ Chinese-Earnings-Call-Sentiment/
 ├── GetTone.py
 │
 ├── Deepseek/
-│   ├── Deepseek\_evaluate.py
-│   └── Deepseek\_prediction.py
+│   ├── Deepseek_evaluate.py
+│   └── Deepseek_prediction.py
 │
 ├── Dictionary/
-│   ├── Dictionary\_evaluate.py
-│   ├── Dictionary\_prediction.py
-│   ├── du\_neg.txt
-│   ├── du\_pos.txt
-│   ├── lm\_neg.txt
-│   └── lm\_pos.txt
+│   ├── Dictionary_evaluate.py
+│   ├── Dictionary_prediction.py
+│   ├── du_neg.txt
+│   ├── du_pos.txt
+│   ├── lm_neg.txt
+│   └── lm_pos.txt
 │
 ├── FinBert/
-│   ├── custom\_trainer.py
-│   ├── train\_cv.py
+│   ├── custom_trainer.py
+│   ├── train_cv.py
 │   ├── utils.py
-│   ├── FinBert-tone-chinese\_finetuning.py
-│   ├── FinBert\_finetuned\_prediction.py
-│   ├── FinBert\_sentence\_majority\_vote.py
-│   ├── cv\_split\_records.csv
-│   ├── oof\_predictions.csv
-│   └── experiment\_meta.json
+│   ├── FinBert-tone-chinese_finetuning.py
+│   ├── FinBert_finetuned_prediction.py
+│   ├── FinBert_sentence_majority_vote.py
+│   ├── cv_split_records.csv
+│   ├── oof_predictions.csv
+│   └── experiment_meta.json
 │
 └── StructBert/
-    ├── StructBert\_finetuning.py
-    ├── StructBert\_baseline\_evaluate.py
-    ├── StructBert\_finetuned\_evaluate.py
-    ├── StructBert\_finetuned\_prediction.py
-    ├── cv\_split\_records.csv
-    └── experiment\_meta.json
+    ├── StructBert_finetuning.py
+    ├── StructBert_baseline_evaluate.py
+    ├── StructBert_finetuned_evaluate.py
+    ├── StructBert_finetuned_prediction.py
+    ├── cv_split_records.csv
+    └── experiment_meta.json
 ```
 
 ### 6.1 Deepseek 文件夹
 
 |文件|主要功能|
 |-|-|
-|`Deepseek\_evaluate.py`|DeepSeek 情感分类评价|
-|`Deepseek\_prediction.py`|DeepSeek 对管理层回复进行情感预测|
+|`Deepseek_evaluate.py`|DeepSeek 情感分类评价|
+|`Deepseek_prediction.py`|DeepSeek 对管理层回复进行情感预测|
 
 ### 6.2 Dictionary 文件夹
 
 |文件|主要功能|
 |-|-|
-|`Dictionary\_evaluate.py`|词典方法的情感分类评价|
-|`Dictionary\_prediction.py`|词典方法对管理层回复进行情感预测|
-|`lm\_pos.txt`|LM 积极词典|
-|`lm\_neg.txt`|LM 消极词典|
-|`du\_pos.txt`|中文金融积极词典|
-|`du\_neg.txt`|中文金融消极词典|
+|`Dictionary_evaluate.py`|词典方法的情感分类评价|
+|`Dictionary_prediction.py`|词典方法对管理层回复进行情感预测|
+|`lm_pos.txt`|LM 积极词典|
+|`lm_neg.txt`|LM 消极词典|
+|`du_pos.txt`|中文金融积极词典|
+|`du_neg.txt`|中文金融消极词典|
 
 ### 6.3 FinBert 文件夹
 
 |文件|主要功能|
 |-|-|
-|`custom\_trainer.py`|FinBERT 训练过程所需的自定义 Trainer 程序|
-|`train\_cv.py`|FinBERT 五折交叉验证程序|
+|`custom_trainer.py`|FinBERT 训练过程所需的自定义 Trainer 程序|
+|`train_cv.py`|FinBERT 五折交叉验证程序|
 |`utils.py`|FinBERT 训练及评价所需的辅助函数|
-|`FinBert-tone-chinese\_finetuning.py`|中文 FinBERT 微调程序|
-|`FinBert\_finetuned\_prediction.py`|FinBERT (fine-tuned) 全量文本预测程序|
-|`FinBert\_sentence\_majority\_vote.py`|FinBERT基于句子级预测结果进行多数投票的补充分析程序|
-|`cv\_split\_records.csv`|五折交叉验证样本划分记录|
-|`oof\_predictions.csv`|五折交叉验证样本外预测记录|
-|`experiment\_meta.json`|FinBERT 实验元数据|
+|`FinBert-tone-chinese_finetuning.py`|中文 FinBERT 微调程序|
+|`FinBert_finetuned_prediction.py`|FinBERT (fine-tuned) 全量文本预测程序|
+|`FinBert_sentence_majority_vote.py`|FinBERT基于句子级预测结果进行多数投票的补充分析程序|
+|`cv_split_records.csv`|五折交叉验证样本划分记录|
+|`oof_predictions.csv`|五折交叉验证样本外预测记录|
+|`experiment_meta.json`|FinBERT 实验元数据|
 
 ### 6.4 StructBert 文件夹
 
