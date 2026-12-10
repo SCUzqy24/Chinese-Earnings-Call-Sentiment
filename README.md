@@ -99,9 +99,9 @@ Dictionary/
 
 首先计算每条回复的词典情感得分：
 
-\[
+\$$[
 Score\_{ij}=PosCount\_{ij}-NegCount\_{ij}
-]
+]$$
 
 其中，(PosCount) 和 (NegCount) 分别表示积极词汇和消极词汇的数量。
 
@@ -292,11 +292,11 @@ FinBERT 和 StructBERT 目录中提供相应的交叉验证记录及实验元数
 
 最终净语调（Tone）计算公式为：
 
-\[
-Tone\_{it}=
-\\frac{Positive\_{it}-Negative\_{it}}
-{Positive\_{it}+Negative\_{it}}
-]
+```math
+Tone_{it} =
+\frac{Positive_{it} - Negative_{it}}
+{Positive_{it} + Negative_{it}}
+```
 
 其中：
 
