@@ -1,0 +1,36 @@
+{
+    "experiment_name": "StructBERT_finetuning_five_fold_CV",
+    "model_family": "StructBERT",
+    "model_checkpoint": "iic/nlp_structbert_sentiment-classification_chinese-base",
+    "data_file": "data.csv",
+    "text_column": "sentence",
+    "label_column": "label",
+    "response_id_column": "response_id",
+    "label_mapping": {
+        "0": "Negative",
+        "1": "Positive"
+    },
+    "n_samples": 10000,
+    "class_distribution": {
+        "0": 2674,
+        "1": 7326
+    },
+    "cross_validation": {
+        "method": "StratifiedKFold",
+        "n_splits": 5,
+        "shuffle": true,
+        "random_seed": 42,
+        "split_record_file": "cv_split_records.csv",
+        "oof_prediction_file": "oof_predictions.csv"
+    },
+    "training_parameters": {
+        "max_epochs": 3,
+        "scheduler": "StepLR",
+        "step_size": 2,
+        "warmup_type": "LinearWarmup",
+        "warmup_iters": 1
+    },
+    "model_initialization": "每一折均通过 ModelScope build_trainer 的 model 参数加载 MODEL_ID。",
+    "prediction_rule": "预测类别取模型输出分数最大者；positive_probability取标签1对应的score。",
+    "created_at": "2026-12-04T02:05:15.981646+08:00"
+}
