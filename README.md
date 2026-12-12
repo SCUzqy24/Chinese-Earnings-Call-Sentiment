@@ -4,11 +4,11 @@
 
 本研究以中国上市公司业绩说明会问答环节中的管理层回复为研究对象，采用词典方法、预训练语言模型和大语言模型识别管理层回复的情感倾向，并进一步将回复层面的情感分类结果聚合至公司—年度层面，构建管理层回复净语调（Tone）指标。
 
-本仓库主要包含六种情感测量方法的相关代码、模型训练与评价程序、全量文本预测程序、交叉验证记录及公司—年度净语调聚合程序，旨在提高研究过程的透明度和结果的可复现性。
+本仓库主要包含六种情感测量方法的相关代码、模型训练与评价程序、全量文本预测程序、交叉验证记录、公司—年度净语调聚合程序，以及市场反应检验的相关代码和数据来源说明，旨在提高研究过程的透明度和结果的可复现性。
 
-\---
+---
 
-## 1\. 研究概述
+## 1. 研究概述
 
 本研究聚焦于中国上市公司业绩说明会问答环节中的管理层回复，并将管理层回复情感识别构建为二分类任务。
 
@@ -16,10 +16,10 @@
 
 人工标注数据采用以下二元标签定义：
 
-|标签|情感类别|
-|-|-|
-|0|Negative（负向）|
-|1|Positive（正向）|
+| 标签 | 情感类别 |
+|---|---|
+| 0 | Negative（负向） |
+| 1 | Positive（正向） |
 
 本研究比较以下六种情感测量方法：
 
@@ -27,14 +27,14 @@
 2. Chinese Financial Dictionary
 3. FinBERT (fine-tuned)
 4. StructBERT
-5. StructBERT(fine-tuned)
+5. StructBERT (fine-tuned)
 6. DeepSeek-V4-Flash-0731 (zero-shot)
 
 不同方法首先在管理层回复层面识别正向或负向情感，随后采用统一的净语调计算方法，构建公司—年度层面的 Tone 指标。
 
-\---
+---
 
-## 2\. 数据集
+## 2. 数据集
 
 ### 2.1 人工标注数据
 
@@ -42,11 +42,11 @@
 
 样本类别分布如下：
 
-|标签|情感类别|样本数量|
-|-|-|-:|
-|0|负向|2,674|
-|1|正向|7,326|
-|**合计**||**10,000**|
+| 标签 | 情感类别 | 样本数量 |
+|---|---|---:|
+| 0 | 负向 | 2,674 |
+| 1 | 正向 | 7,326 |
+| **合计** | | **10,000** |
 
 人工标注数据采用回复层面（response-level）标注方式，每条完整管理层回复对应一个情感标签。
 
@@ -61,12 +61,12 @@ label
 
 其中：
 
-* `sentence`：完整的管理层回复文本。
-* `label`：人工标注的二分类情感标签，0 表示负向，1 表示正向。
+- `sentence`：完整的管理层回复文本。
+- `label`：人工标注的二分类情感标签，0 表示负向，1 表示正向。
 
 为支持交叉验证样本追踪及样本外预测结果核验，相关数据还可以包含：
 
-* `response_id`：每条管理层回复的唯一标识符，用于关联样本划分记录和预测结果。
+- `response_id`：每条管理层回复的唯一标识符，用于关联样本划分记录和预测结果。
 
 `response_id` 仅用于样本识别和结果追踪，不作为模型输入特征。
 
@@ -76,9 +76,9 @@ label
 
 对于交叉验证记录及样本外预测记录，采用匿名化样本标识符（anonymized response ID），以便核查样本划分、预测类别及评价指标，同时保护原始文本内容。
 
-\---
+---
 
-## 3\. 情感测量方法
+## 3. 情感测量方法
 
 本研究采用六种方法构建管理层回复情感指标。
 
@@ -94,8 +94,8 @@ Dictionary/
 
 其中：
 
-* `lm_pos.txt`：LM 积极词典。
-* `lm_neg.txt`：LM 消极词典。
+- `lm_pos.txt`：LM 积极词典。
+- `lm_neg.txt`：LM 消极词典。
 
 首先计算每条回复的词典情感得分：
 
@@ -103,12 +103,12 @@ Dictionary/
 Score_{ij}=PosCount_{ij}-NegCount_{ij}
 ```
 
-其中， $PosCount$ 和 $NegCount$ 分别表示积极词汇和消极词汇的数量, $i$ 表示公司， $j$ 表示该公司某年度的一条管理层回复，。
+其中， $PosCount$ 和 $NegCount$ 分别表示积极词汇和消极词汇的数量, $i$ 表示公司， $j$ 表示该公司某年度的一条管理层回复。
 
 随后采用以下规则确定回复类别：
 
-* `Score > 0`：Positive（正向）；
-* `Score <= 0`：Negative（负向）。
+- `Score > 0`：Positive（正向）；
+- `Score <= 0`：Negative（负向）。
 
 上述二分类阈值是本文为统一情感分类口径而设定的操作性规则。
 
@@ -118,8 +118,8 @@ Score_{ij}=PosCount_{ij}-NegCount_{ij}
 
 相关词典文件包括：
 
-* `du_pos.txt`：中文金融积极词典。
-* `du_neg.txt`：中文金融消极词典。
+- `du_pos.txt`：中文金融积极词典。
+- `du_neg.txt`：中文金融消极词典。
 
 情感得分及二分类规则与 LM Dictionary 保持一致，即积极词汇数量大于消极词汇数量时判定为正向，否则判定为负向。
 
@@ -158,8 +158,8 @@ StructBert/
 
 其中：
 
-* StructBERT：使用原始预训练情感分类模型进行基准评价。
-* StructBERT(fine-tuned)：在本文人工标注的管理层回复数据上进一步训练，并进行模型评价和全量文本预测。
+- StructBERT：使用原始预训练情感分类模型进行基准评价。
+- StructBERT (fine-tuned)：在本文人工标注的管理层回复数据上进一步训练，并进行模型评价和全量文本预测。
 
 模型采用统一的二分类标签：
 
@@ -186,8 +186,8 @@ DeepSeek 采用基于提示词的零样本分类（Prompt-based Zero-shot Classi
 
 其中：
 
-* `label`：回复层面的最终分类结果；
-* `positive_probability`：模型判断回复属于正向类别的预测概率。
+- `label`：回复层面的最终分类结果；
+- `positive_probability`：模型判断回复属于正向类别的预测概率。
 
 DeepSeek 的分类标签用于后续净语调构建，正向预测概率用于分类性能评价。
 
@@ -197,14 +197,14 @@ DeepSeek 的分类标签用于后续净语调构建，正向预测概率用于�
 
 尽管六种方法在原始输出形式上存在差异，但最终均转换为统一的二分类结果：
 
-|方法|回复层面的原始输出|正负类别判定|
-|-|-|-|
-|LM Dictionary|积极词数量、消极词数量|积极词数量大于消极词数量时为正向，否则为负向|
-|Chinese Financial Dictionary|积极词数量、消极词数量|积极词数量大于消极词数量时为正向，否则为负向|
-|FinBERT(fine-tuned)|正向、负向 Softmax 概率|选择概率较大的类别|
-|StructBERT|正向、负向 Softmax 概率|选择概率较大的类别|
-|StructBERT(fine-tuned)|正向、负向 Softmax 概率|选择概率较大的类别|
-|DeepSeek|分类标签、正向预测概率|根据模型返回的分类标签确定类别|
+| 方法 | 回复层面的原始输出 | 正负类别判定 |
+|---|---|---|
+| LM Dictionary | 积极词数量、消极词数量 | 积极词数量大于消极词数量时为正向，否则为负向 |
+| Chinese Financial Dictionary | 积极词数量、消极词数量 | 积极词数量大于消极词数量时为正向，否则为负向 |
+| FinBERT (fine-tuned) | 正向、负向 Softmax 概率 | 选择概率较大的类别 |
+| StructBERT | 正向、负向 Softmax 概率 | 选择概率较大的类别 |
+| StructBERT (fine-tuned) | 正向、负向 Softmax 概率 | 选择概率较大的类别 |
+| DeepSeek | 分类标签、正向预测概率 | 根据模型返回的分类标签确定类别 |
 
 所有方法均采用：
 
@@ -213,23 +213,23 @@ DeepSeek 的分类标签用于后续净语调构建，正向预测概率用于�
 0 = Negative
 ```
 
-\---
+---
 
-## 4\. 模型训练与评价
+## 4. 模型训练与评价
 
 ### 4.1 五折交叉验证
 
-对于 FinBERT (fine-tuned) 和 StructBERT(fine-tuned)，研究采用分层五折交叉验证（Stratified Five-fold Cross-validation）评价模型分类性能。
+对于 FinBERT (fine-tuned) 和 StructBERT (fine-tuned)，研究采用分层五折交叉验证（Stratified Five-fold Cross-validation）评价模型分类性能。
 
 主要设置如下：
 
-|参数|设置|
-|-|-|
-|交叉验证方法|Stratified K-fold|
-|折数|5|
-|随机种子|42|
-|训练集|每折约占 80%|
-|验证集|每折约占 20%|
+| 参数 | 设置 |
+|---|---|
+| 交叉验证方法 | Stratified K-fold |
+| 折数 | 5 |
+| 随机种子 | 42 |
+| 训练集 | 每折约占 80% |
+| 验证集 | 每折约占 20% |
 
 每一折均独立进行模型初始化和训练，不沿用上一折训练结束后的模型权重。
 
@@ -241,13 +241,13 @@ DeepSeek 的分类标签用于后续净语调构建，正向预测概率用于�
 
 本研究采用以下指标评价模型分类性能：
 
-* Accuracy
-* Balanced Accuracy
-* Macro Precision
-* Macro Recall
-* Macro F1
-* ROC-AUC
-* Confusion Matrix
+- Accuracy
+- Balanced Accuracy
+- Macro Precision
+- Macro Recall
+- Macro F1
+- ROC-AUC
+- Confusion Matrix
 
 考虑到人工标注数据中正负类别存在一定程度的不平衡，研究同时报告宏平均指标，以更加全面地评价模型在不同类别上的分类表现。
 
@@ -259,15 +259,15 @@ FinBERT 和 StructBERT 目录中提供相应的交叉验证记录及实验元数
 
 其中：
 
-* `cv_split_records.csv`：记录每条匿名化样本在各折中的训练集或验证集身份。
-* `oof_predictions.csv`：记录 FinBERT 五折交叉验证的样本外预测结果。
-* `experiment_meta.json`：记录实验模型来源、标签映射、随机种子、交叉验证设置及相关实验信息。
+- `cv_split_records.csv`：记录每条匿名化样本在各折中的训练集或验证集身份。
+- `oof_predictions.csv`：记录 FinBERT 五折交叉验证的样本外预测结果。
+- `experiment_meta.json`：记录实验模型来源、标签映射、随机种子、交叉验证设置及相关实验信息。
 
 样本外预测记录包含匿名化样本 ID、真实标签、所属 Fold、预测标签及正向类别预测概率，可用于重新计算分类评价指标和混淆矩阵。
 
-\---
+---
 
-## 5\. 全量文本预测与公司—年度净语调构建
+## 5. 全量文本预测与公司—年度净语调构建
 
 本研究不仅评价模型在人工标注数据上的分类表现，还进一步将六种方法应用于全量管理层回复数据，以构建公司—年度层面的语调变量。
 
@@ -277,10 +277,10 @@ FinBERT 和 StructBERT 目录中提供相应的交叉验证记录及实验元数
 
 相关预测程序包括：
 
-* 词典方法的全量文本预测；
-* FinBERT (fine-tuned)模型的全量文本预测；
-* StructBERT和 StructBERT(fine-tuned)的全量文本预测；
-* DeepSeek 零样本全量文本预测。
+- 词典方法的全量文本预测；
+- FinBERT (fine-tuned) 模型的全量文本预测；
+- StructBERT 和 StructBERT (fine-tuned) 的全量文本预测；
+- DeepSeek 零样本全量文本预测。
 
 对于深度学习模型和 DeepSeek，预测程序还保留相应的正向类别预测概率。
 
@@ -328,9 +328,43 @@ GetTone.py
 
 该程序用于将不同方法生成的回复层面正负分类结果聚合为公司—年度层面的净语调指标。
 
-\---
+---
 
-## 6\. 仓库结构
+## 6. 市场反应检验与 Token 长度统计
+
+### 6.1 管理层回复 Token 长度统计
+
+为考察模型最大输入长度限制可能导致的文本截断及潜在信息损失，本研究提供 `calculate_token_lengths.py`，用于分别调用 FinBERT 和 StructBERT 对应的分词器，对管理层回复的 Token 长度进行统计。
+
+该程序统计有效回复数量、平均 Token 长度、中位数 Token 长度、超过 512 Tokens 的回复数量及其占比等指标。长度统计不进行 512 Tokens 截断，并按照程序设置处理模型输入所需的特殊标记。
+
+运行前应根据本地环境配置输入文件路径、模型路径及相关依赖。该程序用于文本长度统计，不执行模型训练或情感预测。
+
+### 6.2 市场反应检验
+
+市场反应检验相关程序位于：
+
+```text
+Market-reaction validation/
+```
+
+该文件夹提供累计异常收益率（CAR）的计算程序、市场反应回归检验程序及数据来源说明。
+
+| 文件 | 主要功能 |
+|---|---|
+| `calculate_CAR.do` | 采用事件研究法和市场模型，计算上市公司召开业绩说明会前后一个交易日（[-1,+1]）的累计异常收益率（CAR） |
+| `Market_reaction.do` | 检验不同管理层回复语调测度与股票市场反应（CAR）之间的关系 |
+| `Data_Sources.md` | 说明市场反应分析所涉及的数据来源、指标及获取渠道 |
+
+`calculate_CAR.do` 根据个股日收益率和市场日收益率估计市场模型，计算实际收益率与预期收益率之差得到异常收益率，并对指定事件窗口内的异常收益率加总，构建 CAR。
+
+`Market_reaction.do` 用于检验不同方法构建的管理层回复语调指标与 CAR 之间的关系。相关原始数据主要来源于 CSMAR 和 Wind 数据库。具体数据来源、指标说明及获取渠道见 [`Market-reaction validation/Data_Sources.md`](Market-reaction%20validation/Data_Sources.md)。
+
+本仓库提供相关程序和数据来源说明，不直接提供 CSMAR、Wind 等商业数据库的原始数据。研究者可通过所在机构订阅的数据库或其他合法授权渠道获取所需数据。
+
+---
+
+## 7. 仓库结构
 
 本仓库按照不同情感测量方法及其研究功能组织，具体目录如下：
 
@@ -340,6 +374,7 @@ Chinese-Earnings-Call-Sentiment/
 ├── README.md
 ├── requirements.txt
 ├── GetTone.py
+├── calculate_token_lengths.py
 │
 ├── Deepseek/
 │   ├── Deepseek_evaluate.py
@@ -364,69 +399,83 @@ Chinese-Earnings-Call-Sentiment/
 │   ├── oof_predictions.csv
 │   └── experiment_meta.json
 │
-└── StructBert/
-    ├── StructBert_finetuning.py
-    ├── StructBert_baseline_evaluate.py
-    ├── StructBert_finetuned_evaluate.py
-    ├── StructBert_finetuned_prediction.py
-    ├── cv_split_records.csv
-    └── experiment_meta.json
+├── StructBert/
+│   ├── StructBert_finetuning.py
+│   ├── StructBert_baseline_evaluate.py
+│   ├── StructBert_finetuned_evaluate.py
+│   ├── StructBert_finetuned_prediction.py
+│   ├── cv_split_records.csv
+│   └── experiment_meta.json
+│
+└── Market-reaction validation/
+    ├── calculate_CAR.do
+    ├── Market_reaction.do
+    └── Data_Sources.md
 ```
 
-### 6.1 Deepseek 文件夹
+### 7.1 Deepseek 文件夹
 
-|文件|主要功能|
-|-|-|
-|`Deepseek_evaluate.py`|DeepSeek 情感分类评价|
-|`Deepseek_prediction.py`|DeepSeek 对管理层回复进行情感预测|
+| 文件 | 主要功能 |
+|---|---|
+| `Deepseek_evaluate.py` | DeepSeek 情感分类评价 |
+| `Deepseek_prediction.py` | DeepSeek 对管理层回复进行情感预测 |
 
-### 6.2 Dictionary 文件夹
+### 7.2 Dictionary 文件夹
 
-|文件|主要功能|
-|-|-|
-|`Dictionary_evaluate.py`|词典方法的情感分类评价|
-|`Dictionary_prediction.py`|词典方法对管理层回复进行情感预测|
-|`lm_pos.txt`|LM 积极词典|
-|`lm_neg.txt`|LM 消极词典|
-|`du_pos.txt`|中文金融积极词典|
-|`du_neg.txt`|中文金融消极词典|
+| 文件 | 主要功能 |
+|---|---|
+| `Dictionary_evaluate.py` | 词典方法的情感分类评价 |
+| `Dictionary_prediction.py` | 词典方法对管理层回复进行情感预测 |
+| `lm_pos.txt` | LM 积极词典 |
+| `lm_neg.txt` | LM 消极词典 |
+| `du_pos.txt` | 中文金融积极词典 |
+| `du_neg.txt` | 中文金融消极词典 |
 
-### 6.3 FinBert 文件夹
+### 7.3 FinBert 文件夹
 
-|文件|主要功能|
-|-|-|
-|`custom_trainer.py`|FinBERT 训练过程所需的自定义 Trainer 程序|
-|`train_cv.py`|FinBERT 五折交叉验证程序|
-|`utils.py`|FinBERT 训练及评价所需的辅助函数|
-|`FinBert-tone-chinese_finetuning.py`|中文 FinBERT 微调程序|
-|`FinBert_finetuned_prediction.py`|FinBERT (fine-tuned) 全量文本预测程序|
-|`FinBert_sentence_majority_vote.py`|FinBERT基于句子级预测结果进行多数投票的补充分析程序|
-|`cv_split_records.csv`|五折交叉验证样本划分记录|
-|`oof_predictions.csv`|五折交叉验证样本外预测记录|
-|`experiment_meta.json`|FinBERT 实验元数据|
+| 文件 | 主要功能 |
+|---|---|
+| `custom_trainer.py` | FinBERT 训练过程所需的自定义 Trainer 程序 |
+| `train_cv.py` | FinBERT 五折交叉验证程序 |
+| `utils.py` | FinBERT 训练及评价所需的辅助函数 |
+| `FinBert-tone-chinese_finetuning.py` | 中文 FinBERT 微调程序 |
+| `FinBert_finetuned_prediction.py` | FinBERT (fine-tuned) 全量文本预测程序 |
+| `FinBert_sentence_majority_vote.py` | FinBERT 基于句子级预测结果进行多数投票的补充分析程序 |
+| `cv_split_records.csv` | 五折交叉验证样本划分记录 |
+| `oof_predictions.csv` | 五折交叉验证样本外预测记录 |
+| `experiment_meta.json` | FinBERT 实验元数据 |
 
-### 6.4 StructBert 文件夹
+### 7.4 StructBert 文件夹
 
-|文件|主要功能|
-|-|-|
-|`StructBert_finetuning.py`|StructBERT 模型微调程序|
-|`StructBert_baseline_evaluate.py`|StructBERT 基准模型评价程序|
-|`StructBert_finetuned_evaluate.py`|StructBERT(fine-tuned) 模型评价程序|
-|`StructBert_finetuned_prediction.py`|StructBERT和StructBERT(fine-tuned) 全量文本预测程序|
-|`cv_split_records.csv`|五折交叉验证样本划分记录|
-|`experiment_meta.json`|StructBERT 实验元数据|
+| 文件 | 主要功能 |
+|---|---|
+| `StructBert_finetuning.py` | StructBERT 模型微调程序 |
+| `StructBert_baseline_evaluate.py` | StructBERT 基准模型评价程序 |
+| `StructBert_finetuned_evaluate.py` | StructBERT (fine-tuned) 模型评价程序 |
+| `StructBert_finetuned_prediction.py` | StructBERT 和 StructBERT (fine-tuned) 全量文本预测程序 |
+| `cv_split_records.csv` | 五折交叉验证样本划分记录 |
+| `experiment_meta.json` | StructBERT 实验元数据 |
 
-### 6.5 根目录文件
+### 7.5 Market-reaction validation 文件夹
 
-|文件|主要功能|
-|-|-|
-|`README.md`|研究说明、代码结构及复现指南|
-|`requirements.txt`|Python 依赖包及版本|
-|`GetTone.py`|将回复层面的情感分类结果聚合为公司—年度净语调指标|
+| 文件 | 主要功能 |
+|---|---|
+| `calculate_CAR.do` | 采用事件研究法和市场模型计算事件窗口 [-1,+1] 内的累计异常收益率（CAR） |
+| `Market_reaction.do` | 检验不同管理层回复语调测度与股票市场反应（CAR）之间的关系 |
+| `Data_Sources.md` | 市场反应分析的数据来源、指标及获取渠道说明 |
 
-\---
+### 7.6 根目录文件
 
-## 7\. 运行环境与依赖
+| 文件 | 主要功能 |
+|---|---|
+| `README.md` | 研究说明、代码结构及复现指南 |
+| `requirements.txt` | Python 依赖包及版本 |
+| `GetTone.py` | 将回复层面的情感分类结果聚合为公司—年度净语调指标 |
+| `calculate_token_lengths.py` | 统计 FinBERT 和 StructBERT 分词器下的管理层回复 Token 长度 |
+
+---
+
+## 8. 运行环境与依赖
 
 研究实验运行环境如下：
 
@@ -454,13 +503,13 @@ requirements.txt
 pip install -r requirements.txt
 ```
 
-不同模型可能需要额外配置相应的模型下载环境、计算设备及 API 访问权限。具体运行参数、模型路径和输入文件路径应根据代码中的配置进行设置。
+不同模型可能需要额外配置相应的模型下载环境、计算设备及 API 访问权限。具体运行参数、模型路径和输入文件路径应根据代码中的配置进行设置。市场反应检验程序为 Stata `.do` 文件，需在具备相应 Stata 环境及数据访问权限的条件下运行。
 
-\---
+---
 
-## 8\. 复现流程说明
+## 9. 复现流程说明
 
-为便于理解本研究从回复层面情感识别到公司—年度净语调构建的整体流程，主要步骤如下：
+为便于理解本研究从回复层面情感识别到公司—年度净语调构建及市场反应检验的整体流程，主要步骤如下：
 
 **Step 1：准备数据**
 
@@ -478,30 +527,36 @@ pip install -r requirements.txt
 
 使用根目录下的 `GetTone.py`，将回复层面的正负分类结果按照公司和年度进行聚合，计算净语调指标。
 
-**Step 5：市场反应检验**
+**Step 5：统计 Token 长度**
 
-基于不同模型构建得到的公司—年度净语调指标与CAR值进行匹配，用于市场反应检验以及后续实证研究。
+根据需要运行根目录下的 `calculate_token_lengths.py`，统计 FinBERT 和 StructBERT 对应分词器下的管理层回复长度，以及超过 512 Tokens 的回复数量和比例。
 
-\---
+**Step 6：计算 CAR 并检验市场反应**
 
-## 9\. 复现材料与可核验性
+在获取相应的股票市场交易数据及公司层面数据后，运行 `Market-reaction validation/calculate_CAR.do` 计算累计异常收益率（CAR），再运行 `Market_reaction.do` 检验不同语调测度与 CAR 之间的关系。具体数据来源及变量构建说明见 `Market-reaction validation/Data_Sources.md`。
+
+---
+
+## 10. 复现材料与可核验性
 
 本仓库提供的代码和实验材料旨在支持研究过程的独立核验。
 
 其中：
 
-* 模型训练及评价程序用于核查模型训练和分类性能；
-* 交叉验证划分记录用于核查训练集和验证集的样本身份；
-* 样本外预测记录用于重新计算分类评价指标；
-* 实验元数据用于记录模型来源、标签映射和实验设置；
-* 全量文本预测程序用于核查管理层回复层面的情感识别过程；
-* `GetTone.py` 用于核查回复层面分类结果向公司—年度净语调指标的聚合过程。
+- 模型训练及评价程序用于核查模型训练和分类性能；
+- 交叉验证划分记录用于核查训练集和验证集的样本身份；
+- 样本外预测记录用于重新计算分类评价指标；
+- 实验元数据用于记录模型来源、标签映射和实验设置；
+- 全量文本预测程序用于核查管理层回复层面的情感识别过程；
+- `GetTone.py` 用于核查回复层面分类结果向公司—年度净语调指标的聚合过程；
+- `calculate_token_lengths.py` 用于核查两种模型对应分词器下的文本长度分布；
+- 市场反应检验相关 `.do` 文件用于核查 CAR 的计算过程及语调指标与市场反应之间的实证检验；
+- `Data_Sources.md` 用于说明市场反应分析所需数据的来源、指标及获取渠道。
 
-本仓库不公开原始人工标注管理层回复文本，也不包含 DeepSeek API Key 等个人访问凭证。
+本仓库不公开原始人工标注管理层回复文本，也不包含 DeepSeek API Key 等个人访问凭证。CSMAR 和 Wind 等商业数据库的原始数据不随仓库公开，研究者需通过合法授权渠道获取。
 
-\---
+---
 
-## 10\. 联系方式
+## 11. 联系方式
 
 如对研究方法、模型实现或代码复现存在疑问，欢迎通过 GitHub Issues 进行交流，或联系对应研究论文的作者。
-
